@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NestMate — Find Your Home, Split the Cost</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f0d;
+    --surface: #111714;
+    --surface2: #182019;
+    --border: #1e2b20;
+    --accent: #3dffa0;
+    --accent2: #ff6b35;
+    --accent3: #ffd166;
+    --text: #e8f5ed;
+    --muted: #5a7a62;
+    --premium: linear-gradient(135deg, #ffd166, #ff6b35);
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: .4;
+  }
+
+  /* ─── TOPBAR ─── */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 32px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,15,13,.85);
+    backdrop-filter: blur(20px);
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 1.5rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .logo-dot { 
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent); 
+    box-shadow: 0 0 12px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.6;transform:scale(1.3)} }
+
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    padding: 8px 18px; border-radius: 100px;
+    border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: .9rem; font-weight: 500;
+    background: transparent; color: var(--muted);
+    transition: all .2s;
+  }
+  .nav-tab.active, .nav-tab:hover {
+    background: var(--surface2); color: var(--text);
+  }
+  .nav-tab.active { color: var(--accent); }
+
+  .nav-cta {
+    display: flex; gap: 10px; align-items: center;
+  }
+  .btn {
+    padding: 9px 20px; border-radius: 100px;
+    border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: .9rem;
+    transition: all .2s; letter-spacing: .01em;
+  }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-primary {
+    background: var(--accent); color: #000; font-weight: 700;
+    box-shadow: 0 0 20px rgba(61,255,160,.3);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 24px rgba(61,255,160,.4); }
+  .btn-orange { background: var(--accent2); color: #fff; font-weight: 700; }
+  .btn-orange:hover { transform: translateY(-1px); filter: brightness(1.1); }
+
+  /* ─── MAIN LAYOUT ─── */
+  .app { display: flex; min-height: calc(100vh - 65px); }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar {
+    width: 300px; flex-shrink: 0;
+    border-right: 1px solid var(--border);
+    padding: 24px 20px;
+    position: sticky; top: 65px; height: calc(100vh - 65px);
+    overflow-y: auto;
+  }
+  .filter-section { margin-bottom: 28px; }
+  .filter-title {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: .75rem; letter-spacing: .12em;
+    color: var(--muted); text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .search-box {
+    width: 100%; padding: 12px 16px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: .95rem;
+    outline: none; transition: border-color .2s;
+  }
+  .search-box:focus { border-color: var(--accent); }
+  .search-box::placeholder { color: var(--muted); }
+
+  .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 6px 14px; border-radius: 100px;
+    background: var(--surface); border: 1px solid var(--border);
+    font-size: .82rem; cursor: pointer; transition: all .15s; color: var(--text);
+  }
+  .chip.active { background: rgba(61,255,160,.12); border-color: var(--accent); color: var(--accent); }
+  .chip:hover { border-color: var(--accent); }
+
+  .range-label { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: .85rem; }
+  .range-val { color: var(--accent); font-weight: 600; }
+  input[type=range] {
+    width: 100%; accent-color: var(--accent); cursor: pointer;
+  }
+
+  .toggle-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-label { font-size: .9rem; }
+  .toggle {
+    width: 40px; height: 22px; border-radius: 11px;
+    background: var(--border); position: relative; cursor: pointer;
+    transition: background .2s;
+    border: none;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; transition: transform .2s;
+  }
+  .toggle.on::after { transform: translateX(18px); }
+
+  /* ─── MAIN CONTENT ─── */
+  .main { flex: 1; padding: 28px 24px; }
+
+  /* HERO STATS */
+  .stats-bar {
+    display: flex; gap: 16px; margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .stat-card {
+    flex: 1; min-width: 140px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    position: relative; overflow: hidden;
+  }
+  .stat-card::before {
+    content: ''; position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+  }
+  .stat-card:nth-child(1)::before { background: var(--accent); }
+  .stat-card:nth-child(2)::before { background: var(--accent2); }
+  .stat-card:nth-child(3)::before { background: var(--accent3); }
+  .stat-card:nth-child(4)::before { background: #c084fc; }
+  .stat-num {
+    font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 800;
+    line-height: 1;
+  }
+  .stat-lbl { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+
+  /* MODE SWITCHER */
+  .mode-bar {
+    display: flex; gap: 0; margin-bottom: 24px;
+    background: var(--surface); border-radius: var(--radius);
+    padding: 4px; border: 1px solid var(--border);
+    width: fit-content;
+  }
+  .mode-btn {
+    padding: 10px 24px; border-radius: 12px;
+    border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-weight: 500;
+    background: transparent; color: var(--muted);
+    transition: all .2s; font-size: .9rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .mode-btn.active { background: var(--accent); color: #000; font-weight: 700; }
+  .mode-icon { font-size: 1rem; }
+
+  /* LISTING GRID */
+  .listing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+  }
+
+  .listing-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px; overflow: hidden;
+    transition: all .25s; cursor: pointer;
+    position: relative;
+  }
+  .listing-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(61,255,160,.3);
+    box-shadow: 0 12px 40px rgba(0,0,0,.4);
+  }
+
+  .card-img {
+    height: 190px; position: relative; overflow: hidden;
+  }
+  .card-img-bg {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 4rem;
+    transition: transform .4s;
+  }
+  .listing-card:hover .card-img-bg { transform: scale(1.05); }
+
+  .card-badge {
+    position: absolute; top: 12px; left: 12px;
+    padding: 4px 12px; border-radius: 100px;
+    font-size: .75rem; font-weight: 700;
+    letter-spacing: .05em; text-transform: uppercase;
+  }
+  .badge-available { background: var(--accent); color: #000; }
+  .badge-roommate { background: var(--accent2); color: #fff; }
+  .badge-featured {
+    position: absolute; top: 12px; right: 12px;
+    padding: 4px 10px; border-radius: 100px;
+    background: var(--accent3); color: #000;
+    font-size: .7rem; font-weight: 700;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .badge-verified {
+    position: absolute; bottom: 12px; right: 12px;
+    padding: 4px 10px; border-radius: 100px;
+    background: rgba(0,0,0,.7); color: var(--accent);
+    font-size: .7rem; font-weight: 600;
+    border: 1px solid var(--accent);
+    backdrop-filter: blur(10px);
+  }
+
+  .card-body { padding: 16px 18px; }
+  .card-location {
+    font-size: .78rem; color: var(--muted);
+    margin-bottom: 4px; display: flex; align-items: center; gap: 4px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 1rem; margin-bottom: 10px; line-height: 1.3;
+  }
+  .card-meta {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .meta-item {
+    font-size: .8rem; color: var(--muted);
+    display: flex; align-items: center; gap: 4px;
+  }
+
+  .card-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .price {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: 1.2rem; color: var(--accent);
+  }
+  .price sub { font-size: .65rem; color: var(--muted); font-weight: 400; }
+  .price .split-tag {
+    font-size: .72rem; background: rgba(255,107,53,.15);
+    color: var(--accent2); padding: 2px 8px; border-radius: 100px;
+    margin-left: 6px; font-weight: 600;
+  }
+
+  .action-row { display: flex; gap: 8px; }
+  .btn-sm {
+    padding: 7px 14px; border-radius: 100px;
+    border: none; cursor: pointer; font-size: .8rem; font-weight: 600;
+    font-family: 'DM Sans', sans-serif; transition: all .15s;
+  }
+  .btn-contact { background: var(--accent); color: #000; }
+  .btn-contact:hover { filter: brightness(1.1); }
+  .btn-save {
+    background: var(--surface2); color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-save:hover { border-color: var(--accent3); color: var(--accent3); }
+
+  /* ROOMMATE SEEKER CARD */
+  .seeker-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px; padding: 20px;
+    transition: all .25s; cursor: pointer;
+  }
+  .seeker-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(255,107,53,.3);
+    box-shadow: 0 8px 30px rgba(0,0,0,.4);
+  }
+  .seeker-avatar {
+    width: 52px; height: 52px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem; margin-bottom: 12px;
+    border: 2px solid var(--border);
+  }
+  .seeker-name {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 1rem; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .verified-icon { color: var(--accent); font-size: .85rem; }
+  .seeker-desc { font-size: .85rem; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
+  .seeker-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .seeker-tag {
+    padding: 3px 10px; border-radius: 100px;
+    background: var(--surface2); border: 1px solid var(--border);
+    font-size: .75rem; color: var(--muted);
+  }
+  .seeker-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid var(--border); padding-top: 12px;
+  }
+  .budget-range { font-size: .85rem; }
+  .budget-range strong { color: var(--accent3); font-family: 'Syne', sans-serif; }
+
+  /* POST LISTING MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.85); z-index: 1000;
+    align-items: center; justify-content: center;
+    backdrop-filter: blur(8px);
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; animation: fadeIn .2s; }
+  @keyframes fadeIn { from{opacity:0;transform:scale(.96)} to{opacity:1;transform:scale(1)} }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px; width: 100%; max-width: 560px;
+    max-height: 90vh; overflow-y: auto;
+    padding: 32px;
+    box-shadow: 0 40px 80px rgba(0,0,0,.6);
+  }
+  .modal-title {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: 1.4rem; margin-bottom: 4px;
+  }
+  .modal-sub { color: var(--muted); font-size: .9rem; margin-bottom: 24px; }
+  .modal-close {
+    position: absolute; top: 16px; right: 16px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--muted); width: 36px; height: 36px;
+    border-radius: 50%; cursor: pointer; font-size: 1.1rem;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .form-group { margin-bottom: 18px; }
+  .form-label {
+    display: block; font-size: .82rem; font-weight: 600;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: .08em; margin-bottom: 8px;
+  }
+  .form-input, .form-select, .form-textarea {
+    width: 100%; padding: 12px 16px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: .95rem;
+    outline: none; transition: border-color .2s;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--accent);
+  }
+  .form-select option { background: var(--surface2); }
+  .form-textarea { resize: vertical; min-height: 80px; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .plan-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .plan-card {
+    border: 2px solid var(--border); border-radius: 14px;
+    padding: 14px; cursor: pointer; transition: all .15s;
+    text-align: center;
+  }
+  .plan-card:hover { border-color: var(--accent); }
+  .plan-card.selected { border-color: var(--accent); background: rgba(61,255,160,.07); }
+  .plan-card.premium-plan { border-color: rgba(255,209,102,.4); }
+  .plan-card.premium-plan.selected { background: rgba(255,209,102,.07); }
+  .plan-icon { font-size: 1.5rem; margin-bottom: 6px; }
+  .plan-name { font-weight: 700; font-size: .85rem; margin-bottom: 3px; }
+  .plan-price { font-size: .78rem; color: var(--muted); }
+  .plan-price strong { color: var(--accent3); }
+
+  /* MONETIZATION SECTION */
+  .revenue-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px; padding: 28px;
+    margin-bottom: 24px;
+  }
+  .revenue-title {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: 1.1rem; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .rev-tag {
+    font-size: .7rem; padding: 3px 10px; border-radius: 100px;
+    background: var(--premium); color: #000; font-weight: 700;
+  }
+  .revenue-streams { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+  .rev-stream {
+    background: var(--surface2); border-radius: 14px; padding: 16px;
+    border: 1px solid var(--border);
+  }
+  .rev-icon { font-size: 1.5rem; margin-bottom: 8px; }
+  .rev-name { font-weight: 700; font-size: .9rem; margin-bottom: 4px; }
+  .rev-amt { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 800; color: var(--accent3); }
+  .rev-desc { font-size: .75rem; color: var(--muted); margin-top: 4px; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 30px; right: 30px;
+    background: var(--surface); border: 1px solid var(--accent);
+    border-radius: 14px; padding: 14px 20px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.5);
+    transform: translateY(100px); opacity: 0;
+    transition: all .3s; z-index: 9000;
+    font-size: .9rem; max-width: 320px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-icon { font-size: 1.3rem; }
+
+  /* HEADER ROW */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: 1.2rem;
+  }
+  .result-count { font-size: .85rem; color: var(--muted); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center; padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+  .empty-text { font-size: 1rem; margin-bottom: 4px; color: var(--text); }
+  .empty-sub { font-size: .85rem; }
+
+  /* PROFIT CHART */
+  .chart-bar-wrap { margin-top: 20px; }
+  .chart-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .chart-label { width: 120px; font-size: .82rem; color: var(--muted); text-align: right; }
+  .chart-track { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .chart-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+  .chart-val { width: 60px; font-size: .82rem; font-weight: 600; color: var(--accent3); }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    nav { padding: 14px 16px; }
+    .nav-tabs { display: none; }
+    .main { padding: 18px 14px; }
+    .stats-bar { gap: 10px; }
+    .stat-card { min-width: 120px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    NestMate
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('listings')">🏠 Listings</button>
+    <button class="nav-tab" onclick="switchTab('roommates')">🤝 Roommates</button>
+    <button class="nav-tab" onclick="switchTab('revenue')">💰 Revenue</button>
+  </div>
+  <div class="nav-cta">
+    <button class="btn btn-ghost" onclick="openModal('landlord')">Post a House</button>
+    <button class="btn btn-primary" onclick="openModal('seeker')">Find Roommate</button>
+  </div>
+</nav>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="filter-section">
+      <div class="filter-title">🔍 Search</div>
+      <input class="search-box" placeholder="City, area, street…" id="searchInput" oninput="filterListings()">
+    </div>
+    <div class="filter-section">
+      <div class="filter-title">Type</div>
+      <div class="chip-group">
+        <div class="chip active" onclick="toggleChip(this,'type')">All</div>
+        <div class="chip" onclick="toggleChip(this,'type')">Studio</div>
+        <div class="chip" onclick="toggleChip(this,'type')">1 Bed</div>
+        <div class="chip" onclick="toggleChip(this,'type')">2 Bed</div>
+        <div class="chip" onclick="toggleChip(this,'type')">3+ Bed</div>
+      </div>
+    </div>
+    <div class="filter-section">
+      <div class="filter-title">Max Rent (ETB/mo)</div>
+      <div class="range-label">
+        <span>2,000</span>
+        <span class="range-val" id="rangeVal">15,000</span>
+      </div>
+      <input type="range" min="2000" max="30000" value="15000" step="1000" 
+             oninput="document.getElementById('rangeVal').textContent=Number(this.value).toLocaleString()" >
+    </div>
+    <div class="filter-section">
+      <div class="filter-title">Preferences</div>
+      <div class="toggle-row">
+        <span class="toggle-label">Split-rent available</span>
+        <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Verified owners only</span>
+        <button class="toggle" onclick="this.classList.toggle('on')"></button>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Furnished</span>
+        <button class="toggle" onclick="this.classList.toggle('on')"></button>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Near transport</span>
+        <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+      </div>
+    </div>
+    <div class="filter-section">
+      <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="showToast('🔍 Filters applied!')">Apply Filters</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" id="mainContent">
+
+    <!-- LISTINGS TAB -->
+    <div id="tab-listings">
+      <!-- STATS -->
+      <div class="stats-bar">
+        <div class="stat-card">
+          <div class="stat-num" style="color:var(--accent)">1,247</div>
+          <div class="stat-lbl">Active Listings</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" style="color:var(--accent2)">483</div>
+          <div class="stat-lbl">Seeking Roommate</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" style="color:var(--accent3)">96%</div>
+          <div class="stat-lbl">Match Rate</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" style="color:#c084fc">2.4K</div>
+          <div class="stat-lbl">Successful Matches</div>
+        </div>
+      </div>
+
+      <!-- MODE BAR -->
+      <div class="mode-bar" style="margin-bottom:24px">
+        <button class="mode-btn active" onclick="switchMode('houses', this)">
+          <span class="mode-icon">🏠</span> Houses
+        </button>
+        <button class="mode-btn" onclick="switchMode('apartments', this)">
+          <span class="mode-icon">🏢</span> Apartments
+        </button>
+        <button class="mode-btn" onclick="switchMode('shared', this)">
+          <span class="mode-icon">🤝</span> Shared
+        </button>
+      </div>
+
+      <div class="section-header">
+        <div>
+          <div class="section-title">Available Rentals</div>
+          <div class="result-count" id="resultCount">Showing 6 properties</div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('landlord')">+ List Your Property</button>
+      </div>
+
+      <div class="listing-grid" id="listingGrid">
+        <!-- Cards rendered by JS -->
+      </div>
+    </div>
+
+    <!-- ROOMMATES TAB -->
+    <div id="tab-roommates" style="display:none">
+      <div class="section-header">
+        <div>
+          <div class="section-title">🤝 People Looking for Roommates</div>
+          <div class="result-count">483 people seeking to share rent</div>
+        </div>
+        <button class="btn btn-orange" onclick="openModal('seeker')">+ I Need a Roommate</button>
+      </div>
+      <div class="listing-grid" id="seekerGrid">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- REVENUE TAB -->
+    <div id="tab-revenue" style="display:none">
+      <div class="section-header">
+        <div class="section-title">💰 Your Revenue Engine</div>
+      </div>
+
+      <div class="revenue-panel">
+        <div class="revenue-title">
+          Revenue Streams <span class="rev-tag">PROFIT MODEL</span>
+        </div>
+        <div class="revenue-streams">
+          <div class="rev-stream">
+            <div class="rev-icon">⭐</div>
+            <div class="rev-name">Featured Listing</div>
+            <div class="rev-amt">500 ETB</div>
+            <div class="rev-desc">per listing/month — top placement</div>
+          </div>
+          <div class="rev-stream">
+            <div class="rev-icon">✅</div>
+            <div class="rev-name">Verified Badge</div>
+            <div class="rev-amt">300 ETB</div>
+            <div class="rev-desc">landlord/seeker trust signal</div>
+          </div>
+          <div class="rev-stream">
+            <div class="rev-icon">🤝</div>
+            <div class="rev-name">Match Commission</div>
+            <div class="rev-amt">2.5%</div>
+            <div class="rev-desc">of 1st month rent on success</div>
+          </div>
+          <div class="rev-stream">
+            <div class="rev-icon">🔔</div>
+            <div class="rev-name">SMS Alerts Pro</div>
+            <div class="rev-amt">150 ETB</div>
+            <div class="rev-desc">instant new listing notifications</div>
+          </div>
+          <div class="rev-stream">
+            <div class="rev-icon">🏆</div>
+            <div class="rev-name">Premium Search</div>
+            <div class="rev-amt">200 ETB</div>
+            <div class="rev-desc">advanced filters/month</div>
+          </div>
+          <div class="rev-stream">
+            <div class="rev-icon">📊</div>
+            <div class="rev-name">Landlord Analytics</div>
+            <div class="rev-amt">400 ETB</div>
+            <div class="rev-desc">view counts, leads, insights</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="revenue-panel">
+        <div class="revenue-title">📈 Monthly Revenue Projection</div>
+        <div class="chart-bar-wrap" id="revenueChart"></div>
+        <div style="margin-top:24px;padding:16px;background:rgba(61,255,160,.07);border-radius:12px;border:1px solid rgba(61,255,160,.2)">
+          <div style="font-size:.85rem;color:var(--muted);margin-bottom:4px">ESTIMATED MONTHLY PROFIT (at 200 active users)</div>
+          <div style="font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--accent)">
+            ≈ 124,000 ETB
+          </div>
+          <div style="font-size:.8rem;color:var(--muted);margin-top:6px">~1,100 USD/month — scales with users × revenue per user</div>
+        </div>
+      </div>
+
+      <div class="revenue-panel">
+        <div class="revenue-title">🚀 Growth Roadmap</div>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:4px">
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="width:32px;height:32px;border-radius:50%;background:var(--accent);color:#000;font-weight:800;font-size:.85rem;display:flex;align-items:center;justify-content:center;flex-shrink:0">1</div>
+            <div><div style="font-weight:700;margin-bottom:2px">Launch MVP (Month 1–2)</div><div style="font-size:.85rem;color:var(--muted)">Free listings, build trust, acquire first 50 landlords. Integrate Chapa payment gateway for Ethiopia.</div></div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="width:32px;height:32px;border-radius:50%;background:var(--accent2);color:#fff;font-weight:800;font-size:.85rem;display:flex;align-items:center;justify-content:center;flex-shrink:0">2</div>
+            <div><div style="font-weight:700;margin-bottom:2px">Monetize (Month 3–4)</div><div style="font-size:.85rem;color:var(--muted)">Enable featured listings & verified badges. Run WhatsApp/Telegram campaigns targeting Addis agents.</div></div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="width:32px;height:32px;border-radius:50%;background:var(--accent3);color:#000;font-weight:800;font-size:.85rem;display:flex;align-items:center;justify-content:center;flex-shrink:0">3</div>
+            <div><div style="font-weight:700;margin-bottom:2px">Scale (Month 5+)</div><div style="font-size:.85rem;color:var(--muted)">Expand to Dire Dawa, Bahir Dar. Add AI roommate compatibility scoring. Partner with real estate agents for referral commissions.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- POST PROPERTY MODAL -->
+<div class="modal-overlay" id="modal-landlord">
+  <div class="modal" style="position:relative">
+    <button class="modal-close" onclick="closeModal('landlord')">✕</button>
+    <div class="modal-title">🏠 List Your Property</div>
+    <div class="modal-sub">Reach thousands of verified renters in Ethiopia</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Property Title</label>
+        <input class="form-input" placeholder="e.g. Modern 2-Bed in Bole">
+      </div>
+      <div class="form-group">
+        <label class="form-label">City / Area</label>
+        <input class="form-input" placeholder="e.g. Addis Ababa, Bole">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Rent (ETB/month)</label>
+        <input class="form-input" type="number" placeholder="e.g. 8500">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Property Type</label>
+        <select class="form-select">
+          <option>Studio</option>
+          <option>1 Bedroom</option>
+          <option>2 Bedrooms</option>
+          <option>3+ Bedrooms</option>
+          <option>Shared Room</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea class="form-textarea" placeholder="Describe the property — furnishing, water, electricity, nearby landmarks…"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Choose Listing Plan</label>
+      <div class="plan-grid">
+        <div class="plan-card selected" onclick="selectPlan(this)">
+          <div class="plan-icon">🆓</div>
+          <div class="plan-name">Free</div>
+          <div class="plan-price">0 ETB</div>
+        </div>
+        <div class="plan-card" onclick="selectPlan(this)">
+          <div class="plan-icon">⭐</div>
+          <div class="plan-name">Featured</div>
+          <div class="plan-price"><strong>500 ETB</strong>/mo</div>
+        </div>
+        <div class="plan-card premium-plan" onclick="selectPlan(this)">
+          <div class="plan-icon">👑</div>
+          <div class="plan-name">Premium</div>
+          <div class="plan-price"><strong>900 ETB</strong>/mo</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;font-size:1rem;padding:14px"
+      onclick="submitListing()">Publish Listing →</button>
+  </div>
+</div>
+
+<!-- SEEKER MODAL -->
+<div class="modal-overlay" id="modal-seeker">
+  <div class="modal" style="position:relative">
+    <button class="modal-close" onclick="closeModal('seeker')">✕</button>
+    <div class="modal-title">🤝 Find a Roommate</div>
+    <div class="modal-sub">Connect with someone to share rent and halve your costs</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Your Name</label>
+        <input class="form-input" placeholder="Full name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Age</label>
+        <input class="form-input" type="number" placeholder="24">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Preferred Area</label>
+        <input class="form-input" placeholder="e.g. Sarbet, CMC">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Budget (ETB/mo)</label>
+        <input class="form-input" type="number" placeholder="e.g. 3500">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">About You (lifestyle, work, preferences)</label>
+      <textarea class="form-textarea" placeholder="e.g. I work 9–5, clean, non-smoker, prefer quiet evenings…"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Gender Preference</label>
+      <select class="form-select">
+        <option>Any</option>
+        <option>Male only</option>
+        <option>Female only</option>
+      </select>
+    </div>
+    <button class="btn btn-orange" style="width:100%;justify-content:center;font-size:1rem;padding:14px"
+      onclick="submitSeeker()">Find My Match →</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toastIcon">✅</span>
+  <span id="toastMsg">Done!</span>
+</div>
+
+<script>
+// ─── DATA ───
+const listings = [
+  { id:1, title:"Bright 2-Bed in Bole", area:"Bole, Addis Ababa", price:9500, type:"2 Bed", beds:2, baths:1, sqm:75, emoji:"🏡", featured:true, verified:true, split:true, color:"#1a2e2a" },
+  { id:2, title:"Cozy Studio Near Sarbet", area:"Sarbet, Addis Ababa", price:4200, type:"Studio", beds:1, baths:1, sqm:30, emoji:"🏢", featured:false, verified:true, split:false, color:"#1e2820" },
+  { id:3, title:"Spacious 3-Bed Family House", area:"CMC, Addis Ababa", price:18000, type:"3+ Bed", beds:3, baths:2, sqm:140, emoji:"🏘️", featured:true, verified:false, split:true, color:"#2a1e18" },
+  { id:4, title:"Shared Room — Female Students", area:"Piazza, Addis Ababa", price:1800, type:"Studio", beds:1, baths:1, sqm:20, emoji:"🏠", featured:false, verified:true, split:true, color:"#1a1e2e" },
+  { id:5, title:"Modern 1-Bed with Parking", area:"Mexico, Addis Ababa", price:6800, type:"1 Bed", beds:1, baths:1, sqm:55, emoji:"🏗️", featured:false, verified:true, split:false, color:"#281a1e" },
+  { id:6, title:"Furnished 2-Bed, All Bills", area:"Kazanchis, Addis Ababa", price:12500, type:"2 Bed", beds:2, baths:2, sqm:90, emoji:"🏛️", featured:true, verified:true, split:true, color:"#1e281e" },
+];
+
+const seekers = [
+  { name:"Aisha M.", age:24, area:"Bole or CMC", budget:4500, about:"Software developer, clean, non-smoker, loves cooking. Work from home 3 days/week.", tags:["Non-smoker","Clean","WFH","Female"], emoji:"👩", verified:true },
+  { name:"Yonas T.", age:27, area:"Sarbet, Mexico", budget:3000, about:"Civil engineer, quiet lifestyle, early riser. Looking for male roommate.", tags:["Male","Early riser","Quiet","Non-drinker"], emoji:"👨", verified:true },
+  { name:"Sara B.", age:22, area:"Anywhere central", budget:2500, about:"University student at AAU. Looking to split a 1-bed or share a 2-bed.", tags:["Student","Budget","Flexible","Female"], emoji:"🧑‍🎓", verified:false },
+  { name:"Daniel G.", age:30, area:"Kazanchis, Bole", budget:5500, about:"Accountant. Neat, professional, no pets. Prefer someone with stable income.", tags:["Professional","No pets","Neat","Male"], emoji:"👔", verified:true },
+  { name:"Hana K.", age:25, area:"Piazza, Sidist Kilo", budget:2000, about:"Teacher, weekends free. Friendly, social. Fine with mixed-gender flat.", tags:["Social","Teacher","Weekends","Female"], emoji:"👩‍🏫", verified:false },
+  { name:"Mikael A.", age:29, area:"CMC, Airport", budget:6000, about:"Flight attendant, often traveling. Need someone responsible for the flat.", tags:["Traveling","Male","Responsible","Flexible"], emoji:"✈️", verified:true },
+];
+
+// ─── RENDER LISTINGS ───
+function renderListings() {
+  const grid = document.getElementById('listingGrid');
+  grid.innerHTML = '';
+  listings.forEach(l => {
+    const splitTag = l.split ? `<span class="split-tag">🤝 Split OK</span>` : '';
+    const featured = l.featured ? `<div class="badge-featured">⭐ Featured</div>` : '';
+    const verified = l.verified ? `<div class="badge-verified">✅ Verified</div>` : '';
+    grid.innerHTML += `
+    <div class="listing-card" onclick="showToast('📍 Opening ${l.title}...')">
+      <div class="card-img">
+        <div class="card-img-bg" style="background:${l.color}">${l.emoji}</div>
+        <div class="card-badge badge-available">Available</div>
+        ${featured}
+        ${verified}
+      </div>
+      <div class="card-body">
+        <div class="card-location">📍 ${l.area}</div>
+        <div class="card-title">${l.title}</div>
+        <div class="card-meta">
+          <div class="meta-item">🛏 ${l.beds} Bed</div>
+          <div class="meta-item">🚿 ${l.baths} Bath</div>
+          <div class="meta-item">📐 ${l.sqm}m²</div>
+        </div>
+        <div class="card-footer">
+          <div class="price">${l.price.toLocaleString()} <sub>ETB/mo</sub>${splitTag}</div>
+          <div class="action-row">
+            <button class="btn-sm btn-save" onclick="event.stopPropagation();showToast('❤️ Saved!')">♡</button>
+            <button class="btn-sm btn-contact" onclick="event.stopPropagation();showToast('📞 Connecting you with owner...')">Contact</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  });
+}
+
+function renderSeekers() {
+  const grid = document.getElementById('seekerGrid');
+  grid.innerHTML = '';
+  seekers.forEach(s => {
+    const tags = s.tags.map(t => `<span class="seeker-tag">${t}</span>`).join('');
+    const vIcon = s.verified ? `<span class="verified-icon">✅</span>` : '';
+    grid.innerHTML += `
+    <div class="seeker-card" onclick="showToast('💬 Opening chat with ${s.name}...')">
+      <div class="seeker-avatar">${s.emoji}</div>
+      <div class="seeker-name">${s.name}, ${s.age} ${vIcon}</div>
+      <div class="card-location">📍 ${s.area}</div>
+      <div class="seeker-desc">${s.about}</div>
+      <div class="seeker-tags">${tags}</div>
+      <div class="seeker-footer">
+        <div class="budget-range">Budget: <strong>${s.budget.toLocaleString()} ETB</strong>/mo</div>
+        <button class="btn-sm btn-contact" onclick="event.stopPropagation();showToast('💬 Message sent to ${s.name}!')">Message</button>
+      </div>
+    </div>`;
+  });
+}
+
+function renderRevenueChart() {
+  const streams = [
+    { label: "Featured Listings", val: 45000, max: 50000, color: "#ffd166" },
+    { label: "Verified Badges", val: 28000, max: 50000, color: "#3dffa0" },
+    { label: "Match Commission", val: 32000, max: 50000, color: "#ff6b35" },
+    { label: "SMS Pro Plan", val: 9000, max: 50000, color: "#c084fc" },
+    { label: "Premium Search", val: 10000, max: 50000, color: "#67e8f9" },
+  ];
+  const el = document.getElementById('revenueChart');
+  el.innerHTML = streams.map(s => `
+    <div class="chart-row">
+      <div class="chart-label">${s.label}</div>
+      <div class="chart-track">
+        <div class="chart-fill" style="width:0%;background:${s.color}" data-width="${Math.round(s.val/s.max*100)}%"></div>
+      </div>
+      <div class="chart-val">${(s.val/1000).toFixed(0)}K</div>
+    </div>`).join('');
+  // animate after render
+  setTimeout(() => {
+    el.querySelectorAll('.chart-fill').forEach(f => f.style.width = f.dataset.width);
+  }, 100);
+}
+
+// ─── TAB SWITCHING ───
+function switchTab(tab) {
+  ['listings','roommates','revenue'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t===tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('.nav-tab').forEach((btn,i) => {
+    btn.classList.toggle('active', ['listings','roommates','revenue'][i]===tab);
+  });
+  if(tab==='revenue') renderRevenueChart();
+}
+
+function switchMode(mode, btn) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  showToast(`🔄 Showing ${mode}...`);
+}
+
+function toggleChip(el, group) {
+  el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ─── MODAL ───
+function openModal(type) {
+  document.getElementById('modal-'+type).classList.add('open');
+}
+function closeModal(type) {
+  document.getElementById('modal-'+type).classList.remove('open');
+}
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if(e.target===m) m.classList.remove('open'); });
+});
+
+function selectPlan(el) {
+  el.parentElement.querySelectorAll('.plan-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function submitListing() {
+  closeModal('landlord');
+  showToast('🎉 Listing published! Going live shortly...');
+  setTimeout(() => {
+    listings.unshift({ id:99, title:"Your New Listing", area:"Addis Ababa", price:7000, type:"1 Bed", beds:1, baths:1, sqm:50, emoji:"✨", featured:false, verified:false, split:true, color:"#1e2820" });
+    renderListings();
+  }, 1200);
+}
+
+function submitSeeker() {
+  closeModal('seeker');
+  showToast('🤝 Profile created! Matching you with landlords...');
+}
+
+function filterListings() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  document.querySelectorAll('.listing-card').forEach(card => {
+    const text = card.innerText.toLowerCase();
+    card.style.display = text.includes(q) ? 'block' : 'none';
+  });
+}
+
+// ─── TOAST ───
+function showToast(msg, icon='✅') {
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  document.getElementById('toastIcon').textContent = icon;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ─── INIT ───
+renderListings();
+renderSeekers();
+</script>
+</body>
+</html>
